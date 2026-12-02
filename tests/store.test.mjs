@@ -16,8 +16,15 @@ test('fresh storage: demo shops are seeded and readable', async () => {
   assert.equal(shop.name, 'Sweet Bakery');
   assert.equal(shop.items.length, 5);
   assert.equal(shop.demo, true);
-  assert.equal(JSON.parse(st.getItem('orderji:seedVersion')), versionOf(defaultShipped));
-  assert.ok(JSON.parse(st.getItem('orderji:shops'))['tiffin-house']);
+  assert.equal(JSON.parse(st.getItem('mangaiye:seedVersion')), versionOf(defaultShipped));
+  assert.ok(JSON.parse(st.getItem('mangaiye:shops'))['tiffin-house']);
+});
+
+test('legacy browser data is copied to the Mangaiye storage keys', async () => {
+  const st = memory({ 'orderji:shops': JSON.stringify({ 'my-shop': baseShop() }) });
+  const shop = await createStore(st, { seed: false }).getShopBySlug('my-shop');
+  assert.equal(shop.name, 'X');
+  assert.equal(st.getItem('mangaiye:shops'), st.getItem('orderji:shops'));
 });
 
 test('unknown shop returns null', async () => {
@@ -27,9 +34,9 @@ test('unknown shop returns null', async () => {
 test('stored data is what the page reads (edits show up)', async () => {
   const st = memory();
   await createStore(st).getShopBySlug('sweet-bakery');
-  const shops = JSON.parse(st.getItem('orderji:shops'));
+  const shops = JSON.parse(st.getItem('mangaiye:shops'));
   shops['sweet-bakery'].items[0].variants[1].price = 1300;
-  st.setItem('orderji:shops', JSON.stringify(shops));
+  st.setItem('mangaiye:shops', JSON.stringify(shops));
   const shop = await createStore(st).getShopBySlug('sweet-bakery');
   assert.equal(shop.items[0].variants[1].price, 1300);
 });
@@ -37,8 +44,8 @@ test('stored data is what the page reads (edits show up)', async () => {
 test('new seed version refreshes demo shops but keeps other shops', async () => {
   const mine = { ...baseShop(), slug: 'my-shop' };
   const st = memory({
-    'orderji:seedVersion': '0',
-    'orderji:shops': JSON.stringify({ 'my-shop': mine, 'sweet-bakery': { ...demoShops[0], name: 'Old name' } }),
+    'mangaiye:seedVersion': '0',
+    'mangaiye:shops': JSON.stringify({ 'my-shop': mine, 'sweet-bakery': { ...demoShops[0], name: 'Old name' } }),
   });
   const store = createStore(st);
   assert.equal((await store.getShopBySlug('sweet-bakery')).name, 'Sweet Bakery');
@@ -46,7 +53,7 @@ test('new seed version refreshes demo shops but keeps other shops', async () => 
 });
 
 test('corrupted storage does not crash and demos still load', async () => {
-  const st = memory({ 'orderji:shops': '{not json', 'orderji:seedVersion': 'banana' });
+  const st = memory({ 'mangaiye:shops': '{not json', 'mangaiye:seedVersion': 'banana' });
   const shop = await createStore(st).getShopBySlug('tiffin-house');
   assert.equal(shop.name, 'Maa Ka Tiffin');
 });
@@ -57,7 +64,7 @@ test('blocked storage (writes throw) still serves demo shops', async () => {
 });
 
 test('a damaged stored shop is treated as missing, not a crash', async () => {
-  const st = memory({ 'orderji:seedVersion': JSON.stringify(versionOf(defaultShipped)), 'orderji:shops': JSON.stringify({ ...Object.fromEntries(demoShops.map((d) => [d.slug, d])), broken: { slug: 'broken', name: '' } }) });
+  const st = memory({ 'mangaiye:seedVersion': JSON.stringify(versionOf(defaultShipped)), 'mangaiye:shops': JSON.stringify({ ...Object.fromEntries(demoShops.map((d) => [d.slug, d])), broken: { slug: 'broken', name: '' } }) });
   assert.equal(await createStore(st).getShopBySlug('broken'), null);
 });
 
@@ -115,9 +122,9 @@ test('changing a client shop refreshes browsers that already visited', async () 
 test('a shop deleted from the site disappears from browsers that had it; other shops stay', async () => {
   const st = memory();
   await createStore(st, { shipped: [clientShop(), ...demoShops] }).getShopBySlug('ritas-cakes');
-  const shops = JSON.parse(st.getItem('orderji:shops'));
+  const shops = JSON.parse(st.getItem('mangaiye:shops'));
   shops['own-shop'] = { ...clientShop(), slug: 'own-shop', name: 'Not shipped' };   // e.g. created later by an owner
-  st.setItem('orderji:shops', JSON.stringify(shops));
+  st.setItem('mangaiye:shops', JSON.stringify(shops));
   const after = createStore(st, { shipped: demoShops });
   assert.equal(await after.getShopBySlug('ritas-cakes'), null);
   assert.equal((await after.getShopBySlug('own-shop')).name, 'Not shipped');

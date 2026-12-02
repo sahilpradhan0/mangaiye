@@ -8,7 +8,7 @@ import { demoShops } from '../lib/seed.mjs';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2);
 const opt = (name, dflt) => { const i = args.indexOf(name); return i >= 0 && args[i + 1] ? args[i + 1] : dflt; };
-const site = (opt('--site', process.env.ORDERJI_SITE || '') || '').replace(/\/$/, '');
+const site = (opt('--site', process.env.MANGAIYE_SITE || '') || '').replace(/\/$/, '');
 
 const r = syncClients({
   clientsDir: path.resolve(opt('--clients', path.join(root, 'clients'))),

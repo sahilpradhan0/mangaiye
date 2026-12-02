@@ -212,6 +212,23 @@
   outline: 3px solid var(--ink);
   outline-offset: 2px;
 }
+.ddelete {
+  flex: none;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  color: #b91c1c;
+  cursor: pointer;
+}
+.ddelete:hover {
+  background: #fef2f2;
+  border-color: #ef4444;
+  color: #991b1b;
+}
+.ddelete:focus-visible {
+  outline: 3px solid #b91c1c;
+  outline-offset: 2px;
+}
 .dsizes {
   margin: 4px 0 8px;
 }
@@ -698,5 +715,52 @@
   .dphoto.wide .dphoto-tile {
     width: 100%;
     height: 170px;
+  }
+}
+
+@media (max-width: 480px) {
+  .dlinkbox {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+    gap: 8px;
+  }
+  .dlinkbox code {
+    width: 100%;
+    overflow-wrap: anywhere;
+  }
+  .dlinkbox .dactions {
+    justify-self: end;
+  }
+  .dtabs button {
+    padding-right: 3px;
+    padding-left: 3px;
+    font-size: clamp(0.78rem, 3.8vw, 0.95rem);
+    white-space: nowrap;
+  }
+  .drow {
+    gap: 4px;
+    padding-right: 8px;
+  }
+  .dgrip {
+    width: 34px;
+  }
+  .dname {
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+  .dswitch {
+    width: 40px;
+  }
+  .dbar {
+    gap: 8px;
+    padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
+  }
+  .dbar > .small {
+    flex: 1;
+    min-width: 0;
+  }
+  .dbar .dbtn {
+    min-width: 96px;
   }
 }

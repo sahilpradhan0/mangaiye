@@ -56,14 +56,18 @@ export default function OrderClient({ shop }) {
   // Remember the customer's language (a per-device nicety; the page works without it).
   useEffect(() => {
     try {
-      const saved = localStorage.getItem("orderji-lang");
-      if (saved && translations[saved]) setLang(saved);
+      const saved = localStorage.getItem("mangaiye-lang") || localStorage.getItem("orderji-lang");
+      if (saved && translations[saved]) {
+        setLang(saved);
+        localStorage.setItem("mangaiye-lang", saved);
+        localStorage.removeItem("orderji-lang");
+      }
     } catch {}
   }, []);
   const chooseLang = (code) => {
     setLang(code);
     try {
-      localStorage.setItem("orderji-lang", code);
+      localStorage.setItem("mangaiye-lang", code);
     } catch {}
   };
 

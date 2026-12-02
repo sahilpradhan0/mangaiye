@@ -266,6 +266,20 @@ function ShopEditor({ initial, isNew, takenSlugs, onBack, onChanged }) {
       [items[i], items[j]] = [items[j], items[i]];
       return { ...d, items };
     });
+  const requestDeleteItem = (item) =>
+    setConfirmBox({
+      title: `Delete "${(item.name.en || item.name.hi || "").trim() || "this item"}"?`,
+      body: "It is removed from your menu when you save.",
+      confirmLabel: "Delete item",
+      danger: true,
+      onConfirm: () => {
+        change((d) => ({
+          ...d,
+          items: d.items.filter((existing) => existing.id !== item.id),
+        }));
+        setEditingItemId(null);
+      },
+    });
 
   useEffect(() => {
     if (!alertBox && !confirmBox && editingItemId === null) return;
@@ -973,6 +987,29 @@ function ShopEditor({ initial, isNew, takenSlugs, onBack, onChanged }) {
                         />
                       </svg>
                     </button>
+                    <button
+                      type="button"
+                      className="dicon ddelete"
+                      aria-label={`Delete item ${i + 1}: ${nm || "item"}`}
+                      title={`Delete ${nm || "item"}`}
+                      onClick={() => requestDeleteItem(it)}
+                    >
+                      <svg
+                        viewBox="0 0 16 16"
+                        width="16"
+                        height="16"
+                        aria-hidden="true"
+                      >
+                        <path
+                          d="M3 4.5h10M6 4.5V3h4v1.5m-5.5 0 .6 8.5h5.8l.6-8.5M6.5 7v4m3-4v4"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          strokeWidth="1.4"
+                        />
+                      </svg>
+                    </button>
                     <label className="dswitch" title="Available">
                       <input
                         type="checkbox"
@@ -1141,23 +1178,7 @@ function ShopEditor({ initial, isNew, takenSlugs, onBack, onChanged }) {
                   <button
                     className="dbtn danger-outline"
                     aria-label={`Delete item ${index + 1}`}
-                    onClick={() =>
-                      setConfirmBox({
-                        title: `Delete "${name || "this item"}"?`,
-                        body: "It is removed from your menu when you save.",
-                        confirmLabel: "Delete item",
-                        danger: true,
-                        onConfirm: () => {
-                          change((draft) => ({
-                            ...draft,
-                            items: draft.items.filter(
-                              (existing) => existing.id !== item.id,
-                            ),
-                          }));
-                          setEditingItemId(null);
-                        },
-                      })
-                    }
+                    onClick={() => requestDeleteItem(item)}
                   >
                     Delete item
                   </button>

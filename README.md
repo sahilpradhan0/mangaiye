@@ -17,7 +17,7 @@ Static Next.js order pages for local shops. Customers pick items, the full order
 
 ## How the data works (demo mode)
 - Everything goes through `lib/store.mjs`. Screens never touch storage directly.
-- Data is saved per browser (localStorage keys `orderji:shops`, `orderji:seedVersion`). A shop link only works in
+- Data is saved per browser (localStorage keys `mangaiye:shops`, `mangaiye:seedVersion`). A shop link only works in
   the browser that has the shop, except the built-in demo shops, which every browser has.
 - To go to production, write a second store with the same async methods backed by a real database
   (for example Supabase) and swap it in `lib/db.js`. Orders must then recompute prices on the server.

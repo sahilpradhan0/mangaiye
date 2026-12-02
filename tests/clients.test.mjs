@@ -14,7 +14,7 @@ const NEW = path.join(root, 'scripts', 'new-shop.mjs');
 
 const GOOD = (name = "Rita's Cakes", price = 650) => `name: ${name}\nwhatsapp: 98765 43210\nCake | 1 kg = ${price}\n`;
 function workspace(files = {}) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'orderji-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mangaiye-'));
   const clients = path.join(dir, 'clients');
   fs.mkdirSync(clients);
   for (const [f, text] of Object.entries(files)) fs.writeFileSync(path.join(clients, f), text);
