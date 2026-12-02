@@ -1,0 +1,23 @@
+{
+  "name": "orderji",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "test": "node --test tests/whatsapp.test.mjs tests/store.test.mjs tests/menu-text.test.mjs tests/clients.test.mjs tests/dashboard.test.mjs tests/shop-image.test.mjs",
+    "sync": "node scripts/sync-clients.mjs",
+    "new-shop": "node scripts/new-shop.mjs",
+    "predev": "npm run sync",
+    "prebuild": "npm run sync"
+  },
+  "dependencies": {
+    "@fontsource-variable/bricolage-grotesque": "^5.3.0",
+    "@fontsource/instrument-serif": "^5.3.0",
+    "@fontsource/mukta": "^5.3.0",
+    "@fontsource/tiro-devanagari-hindi": "^5.3.0",
+    "next": "^15.0.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  }
+}
