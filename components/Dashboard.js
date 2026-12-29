@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import "@fontsource/instrument-serif/400.css";
 import "@fontsource/tiro-devanagari-hindi/400.css";
+import QRCode from "qrcode";
 import { getDb } from "../lib/db";
 import { StoreError } from "../lib/store.mjs";
 import { shopToText, exportWarnings } from "../lib/shop-text.mjs";
@@ -17,6 +18,7 @@ import {
 } from "../lib/shop-edit.mjs";
 import { parseBulkItems, isUntouchedItem } from "../lib/bulk-items.mjs";
 import PhotoField from "./PhotoField";
+import { track } from "../lib/analytics";
 
 const uid = () =>
   Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
@@ -216,6 +218,8 @@ function ShopEditor({ initial, isNew, takenSlugs, onBack, onChanged }) {
     saved: false,
   });
   const [copied, setCopied] = useState(false);
+  const [qrCode, setQrCode] = useState("");
+  const [qrError, setQrError] = useState("");
   const [tab, setTab] = useState("details"); // details | menu | publish
   const [editingItemId, setEditingItemId] = useState(null);
   const [query, setQuery] = useState("");
@@ -231,6 +235,32 @@ function ShopEditor({ initial, isNew, takenSlugs, onBack, onChanged }) {
   const dragRef = useRef(null);
   const topRef = useRef(null);
   const shipped = !!initial?.shipped;
+
+  useEffect(() => {
+    if (!slug) {
+      setQrCode("");
+      setQrError("");
+      return;
+    }
+    let cancelled = false;
+    setQrCode("");
+    setQrError("");
+    const url = `${window.location.origin}${shopUrl(slug)}`;
+    QRCode.toDataURL(url, { width: 320, margin: 2 })
+      .then((dataUrl) => {
+        if (!cancelled) setQrCode(dataUrl);
+      })
+      .catch((error) => {
+        if (!cancelled) {
+          setQrError(
+            `Could not create the QR code: ${error instanceof Error ? error.message : String(error)}`,
+          );
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [slug]);
 
   useEffect(() => {
     if (!dirty) return;
@@ -376,6 +406,11 @@ function ShopEditor({ initial, isNew, takenSlugs, onBack, onChanged }) {
     }));
     setQuery("");
     setNewTried(false);
+    track("menu_item_added", {
+      has_photo: Boolean(item.image),
+      variant_count: item.variants?.length || 1,
+      in_new_shop: isNew && !slug,
+    });
     setBulkNote(`Added "${nm}". Press Save to keep it.`);
     setNewItem(another ? blankItem(uid) : null);
   }
@@ -403,6 +438,11 @@ function ShopEditor({ initial, isNew, takenSlugs, onBack, onChanged }) {
       items: [...d.items.filter((it) => !isUntouchedItem(it)), ...r.items],
     }));
     setQuery("");
+    track("menu_items_bulk_added", {
+      count: r.items.length,
+      skipped_duplicates: r.duplicates.length,
+      lines_with_errors: r.errors.length,
+    });
     const added = `Added ${r.items.length} item${r.items.length === 1 ? "" : "s"}.`;
     const skipped = r.duplicates.length
       ? ` ${r.duplicates.length} already in your menu, skipped.`
@@ -469,7 +509,17 @@ function ShopEditor({ initial, isNew, takenSlugs, onBack, onChanged }) {
     }
     const finalSlug = slug || uniqueSlug(r.shop.name, takenSlugs);
     try {
+      const wasNew = isNew && !slug;
       const saved = await getDb().saveShop({ ...r.shop, slug: finalSlug });
+      track(wasNew ? "shop_created" : "shop_updated", {
+        shop_slug: finalSlug,
+        item_count: r.shop.items.length,
+        has_logo: Boolean(r.shop.image),
+        has_delivery_fee: Boolean(r.shop.deliveryFee),
+        has_minimum_order: Boolean(r.shop.minOrder),
+        has_custom_field: Boolean(r.shop.customField?.label?.en || r.shop.customField?.label?.hi),
+        message_language: r.shop.messageLang,
+      });
       setSlug(finalSlug);
       setDraft(toDraft(saved));
       setDirty(false);
@@ -523,6 +573,7 @@ function ShopEditor({ initial, isNew, takenSlugs, onBack, onChanged }) {
     a.click();
     a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
+    track("publish_file_downloaded", { shop_slug: name });
     setProblems({
       errors: [],
       warnings: exportWarnings(r.shop),
@@ -584,6 +635,7 @@ function ShopEditor({ initial, isNew, takenSlugs, onBack, onChanged }) {
       a.click();
       a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
+      track("menu_image_downloaded", { shop_slug: name });
       setProblems({
         errors: [],
         warnings: [],
@@ -618,6 +670,7 @@ function ShopEditor({ initial, isNew, takenSlugs, onBack, onChanged }) {
   async function doRemove() {
     try {
       await getDb().deleteShop(slug);
+      track("shop_deleted", { shop_slug: slug });
       onChanged();
       onBack(true);
     } catch (e) {
@@ -635,6 +688,7 @@ function ShopEditor({ initial, isNew, takenSlugs, onBack, onChanged }) {
       await navigator.clipboard.writeText(
         `${window.location.origin}${shopUrl(slug)}`,
       );
+      track("shop_link_copied", { shop_slug: slug });
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch {
@@ -714,23 +768,60 @@ function ShopEditor({ initial, isNew, takenSlugs, onBack, onChanged }) {
       )}
 
       {slug && (
-        <div className="dlinkbox">
-          <span className="muted small">Customer link</span>
-          <code>{shopUrl(slug)}</code>
-          <span className="dactions">
-            <a
-              className="dbtn"
-              href={shopUrl(slug)}
-              target="_blank"
-              rel="noreferrer"
-            >
-              Open
-            </a>
-            <button className="dbtn" onClick={copyLink}>
-              {copied ? "Copied" : "Copy"}
-            </button>
-          </span>
-        </div>
+        <>
+          <div className="dlinkbox">
+            <span className="muted small">Customer link</span>
+            <code>{shopUrl(slug)}</code>
+            <span className="dactions">
+              <a
+                className="dbtn"
+                href={shopUrl(slug)}
+                target="_blank"
+                rel="noreferrer"
+              >
+                Open
+              </a>
+              <button className="dbtn" onClick={copyLink}>
+                {copied ? "Copied" : "Copy"}
+              </button>
+            </span>
+          </div>
+          <section className="dqr" aria-labelledby="dqr-title">
+            <div className="dqr-copy">
+              <h2 id="dqr-title">Shop QR code</h2>
+              <p className="muted">
+                Customers can scan this code to open your menu.
+              </p>
+              {qrError ? (
+                <p className="derr" role="alert">{qrError}</p>
+              ) : qrCode ? (
+                <a
+                  className="dbtn primary"
+                  href={qrCode}
+                  download={`${slug}-qr.png`}
+                  onClick={() => track("qr_code_downloaded", { shop_slug: slug })}
+                >
+                  Download QR code
+                </a>
+              ) : (
+                <p className="muted small" role="status">Preparing QR code…</p>
+              )}
+              <p className="muted small">
+                Your QR code links directly to this shop's menu. Once the menu
+                is live, print or share the code so customers can scan it.
+              </p>
+            </div>
+            {qrCode && (
+              <img
+                className="dqr-image"
+                src={qrCode}
+                alt={`QR code linking to ${draft.name || "this shop"}'s menu`}
+                width="180"
+                height="180"
+              />
+            )}
+          </section>
+        </>
       )}
 
       <div className="dtabs" role="tablist" aria-label="Shop sections">

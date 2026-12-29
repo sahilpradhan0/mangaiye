@@ -1,4 +1,5 @@
 import './globals.css';
+import Analytics from '../components/Analytics';
 
 export const metadata = {
   title: 'Mangaiye',
@@ -11,7 +12,10 @@ export default function RootLayout({ children }) {
       <head>
         <meta name="viewport" content="width=device-width, initial-scale=1" />
       </head>
-      <body>{children}</body>
+      <body>
+        <Analytics />
+        {children}
+      </body>
     </html>
   );
 }

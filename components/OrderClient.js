@@ -13,6 +13,7 @@ import {
   formatMoney,
 } from "../lib/whatsapp.mjs";
 import { pick } from "../lib/text.mjs";
+import { track } from "../lib/analytics";
 
 // Pick black or white text, whichever stays readable on the shop's colour.
 function textOn(hex) {
@@ -64,14 +65,24 @@ export default function OrderClient({ shop }) {
       }
     } catch {}
   }, []);
+  // One event per visit to a shop page.
+  useEffect(() => {
+    track("shop_page_viewed", {
+      shop_slug: shop.slug,
+      item_count: shop.items.length,
+      accepting_orders: shop.acceptingOrders !== false,
+    });
+  }, [shop.slug]);
   const chooseLang = (code) => {
+    track("language_changed", { shop_slug: shop.slug, language: code });
     setLang(code);
     try {
       localStorage.setItem("mangaiye-lang", code);
     } catch {}
   };
 
-  const change = (key, delta) =>
+  const change = (key, delta) => {
+    if (delta > 0) track("item_added_to_cart", { shop_slug: shop.slug });
     setQty((q) => {
       const next = Math.max(0, Math.min(99, (q[key] || 0) + delta));
       const copy = { ...q };
@@ -79,6 +90,7 @@ export default function OrderClient({ shop }) {
       else copy[key] = next;
       return copy;
     });
+  };
 
   // `name`/`variantLabel` are in the SHOP's message language (the owner reads the WhatsApp message);
   // `shownName`/`shownLabel` are in the customer's language (what the customer sees).
@@ -119,6 +131,11 @@ export default function OrderClient({ shop }) {
   // ---- modal behaviour: keyboard, focus, scroll lock ----
   const openSheet = (e) => {
     openerRef.current = e.currentTarget;
+    track("order_started", {
+      shop_slug: shop.slug,
+      item_count: itemCount,
+      subtotal,
+    });
     setOpen(true);
   };
   const closeSheet = () => {
@@ -169,6 +186,10 @@ export default function OrderClient({ shop }) {
   const sendOrder = () => {
     if (paused) return;
     if (errors.length) {
+      track("order_form_incomplete", {
+        shop_slug: shop.slug,
+        problem_count: errors.length,
+      });
       setShowErrors(true);
       return;
     }
@@ -184,6 +205,15 @@ export default function OrderClient({ shop }) {
       deliveryFee: shop.deliveryFee,
       currency: shop.currency,
       labels: translations[shop.messageLang].msg,
+    });
+    // Only counts and totals. Never the customer's name, address, note or the message text.
+    track("order_sent_whatsapp", {
+      shop_slug: shop.slug,
+      item_count: itemCount,
+      total,
+      order_type: mode,
+      has_note: Boolean(note.trim()),
+      customer_language: lang,
     });
     window.location.href = buildWhatsAppUrl(shop.whatsapp, text);
   };
